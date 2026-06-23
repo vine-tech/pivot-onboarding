@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Broker Signup — Popup Method Demo</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:       #102548;
+    --brand:      #3CCB84;
+    --brand-soft: rgba(60,203,132,.12);
+    --brand-glow: rgba(60,203,132,.32);
+    --bg:         #0B1220;
+    --card:       #121C2E;
+    --border:     #22304A;
+    --text:       #F8FAFC;
+    --text-2:     #94A3B8;
+    --field:      #0F1828;
+    --gold:       #E3C06A;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 40px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 40px 80px rgba(0,0,0,.55);
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--brand);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -.015em;
+    margin-bottom: 8px;
+  }
+
+  .sub {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-2);
+    margin-bottom: 28px;
+  }
+
+  /* ── Broker selector ── */
+  .broker-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .broker-card {
+    background: var(--field);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 14px;
+    cursor: pointer;
+    transition: border-color .2s, transform .25s cubic-bezier(.34,1.56,.64,1), background .2s;
+    text-align: left;
+  }
+  .broker-card:hover { transform: translateY(-2px); border-color: var(--text-2); }
+  .broker-card.selected {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+
+  .broker-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  .broker-name {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .broker-type {
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  /* ── Step tabs ── */
+  .steps {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .step-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background .3s, width .3s;
+  }
+  .step-dot.active {
+    background: var(--brand);
+    width: 24px;
+    border-radius: 4px;
+  }
+
+  /* ── Buttons ── */
+  .btn-primary {
+    width: 100%;
+    background: var(--brand);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px var(--brand-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform .25s cubic-bezier(.34,1.56,.64,1), background .2s;
+    margin-bottom: 10px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); background: #52D993; }
+  .btn-primary:active { transform: scale(.98); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    width: 100%;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .btn-secondary:hover { border-color: var(--text-2); color: var(--text); transform: translateY(-1px); }
+
+  /* ── Popup overlay ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .overlay.show { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 40px 80px rgba(0,0,0,.7);
+    animation: popIn .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes popIn { from { opacity:0; transform:scale(.88) translateY(16px); } to { opacity:1; transform:none; } }
+
+  .modal-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .modal h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -.01em;
+  }
+
+  .modal p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-2);
+    margin-bottom: 24px;
+  }
+
+  /* ── Status pill ── */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .status-pill.waiting {
+    background: rgba(234,179,8,.1);
+    color: #EAB308;
+  }
+  .status-pill.done {
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+
+  .pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: .4; transform: scale(.7); }
+  }
+
+  /* ── Waiting state steps ── */
+  .wait-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .wait-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .wait-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin-top: 1px;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Notice bar ── */
+  .notice {
+    background: rgba(234,179,8,.08);
+    border: 1px solid rgba(234,179,8,.2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: #E3C06A;
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Main onboarding card ── -->
+<div class="card" id="mainCard">
+
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot active" id="stepDot3"></div>
+    <div class="step-dot" id="stepDot4"></div>
+  </div>
+
+  <!-- Step 1: select broker -->
+  <div id="viewBroker">
+    <div class="eyebrow">Step 3 of 4</div>
+    <h1>Choose your broker</h1>
+    <p class="sub">Select the broker you'd like to connect to PivotX. Your account will be managed under their PAMM program.</p>
+
+    <div class="broker-grid">
+      <div class="broker-card" onclick="selectBroker(this, 'Vantage Markets', 'https://vantagemarkets.com')" data-url="https://vantagemarkets.com">
+        <div class="broker-logo" style="background:rgba(255,165,0,.12);color:#FFA500;">V</div>
+        <div class="broker-name">Vantage</div>
+        <div class="broker-type">Markets · MT4/MT5</div>
+      </div>
+      <div class="broker-card" onclick="selectBroker(this, 'IC Markets', 'https://icmarkets.com')" data-url="https://icmarkets.com">
+        <div class="broker-logo" style="background:rgba(59,130,246,.12);color:#3B82F6;">IC</div>
+        <div class="broker-name">IC Markets</div>
+        <div class="broker-type">Raw Spread · ECN</div>
+      </div>
+      <div class="broker-card" onclick="selectBroker(this, 'Pepperstone', 'https://pepperstone.com')" data-url="https://pepperstone.com">
+        <div class="broker-logo" style="background:rgba(168,85,247,.12);color:#A855F7;">P</div>
+        <div class="broker-name">Pepperstone</div>
+        <div class="broker-type">Markets · ECN</div>
+      </div>
+      <div class="broker-card" onclick="selectBroker(this, 'FP Markets', 'https://fpmarkets.com')" data-url="https://fpmarkets.com">
+        <div class="broker-logo" style="background:rgba(239,68,68,.12);color:#EF4444;">FP</div>
+        <div class="broker-name">FP Markets</div>
+        <div class="broker-type">Markets · MT4/MT5</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="continueBtn" onclick="goToAccountChoice()" disabled>
+      Continue
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6l6 6-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <!-- Step 2: have account? -->
+  <div id="viewChoice" style="display:none;">
+    <button onclick="goBack()" style="background:none;border:none;color:var(--text-2);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;margin-bottom:18px;padding:0;transition:color .2s;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text-2)'">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M19 12H6M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Back
+    </button>
+    <div class="eyebrow">Step 3 of 4</div>
+    <h1 id="choiceHeading">Do you have a <span id="choiceBrokerName"></span> account?</h1>
+    <p class="sub">PivotX manages trades through your broker account via PAMM — we can trade it, but can never withdraw your funds.</p>
+
+    <button class="btn-primary" onclick="openInPopup()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.4" stroke="#fff" stroke-width="1.8"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 7.5v5M16 10h5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>
+      Open a new account — it's free
+    </button>
+
+    <div class="divider">or</div>
+
+    <button class="btn-secondary" onclick="goToConnect()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      I already have an account
+    </button>
+  </div>
+
+  <!-- Step 3: connect existing -->
+  <div id="viewConnect" style="display:none;">
+    <button onclick="goToChoice()" style="background:none;border:none;color:var(--text-2);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;margin-bottom:18px;padding:0;transition:color .2s;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text-2)'">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M19 12H6M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Back
+    </button>
+    <div class="eyebrow">Connect account</div>
+    <h1>Enter your account details</h1>
+    <p class="sub" style="margin-bottom:20px;">Your investor password lets PivotX place trades on your behalf — it cannot be used to withdraw funds.</p>
+    <div style="margin-bottom:16px;">
+      <label style="font-size:13px;font-weight:600;display:block;margin-bottom:7px;">Account number</label>
+      <input type="text" placeholder="e.g. 12345678" style="width:100%;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:13px 15px;color:var(--text);font-size:15px;outline:none;font-family:inherit;" onfocus="this.style.borderColor='var(--brand)'" onblur="this.style.borderColor='var(--border)'">
+    </div>
+    <div style="margin-bottom:24px;">
+      <label style="font-size:13px;font-weight:600;display:block;margin-bottom:7px;">Investor password</label>
+      <input type="password" placeholder="Your read-only investor password" style="width:100%;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:13px 15px;color:var(--text);font-size:15px;outline:none;font-family:inherit;" onfocus="this.style.borderColor='var(--brand)'" onblur="this.style.borderColor='var(--border)'">
+    </div>
+    <button class="btn-primary">
+      Connect account
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6l6 6-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="notice">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex:none;margin-top:1px;"><path d="M12 3l7 3v5c0 4.6-3.1 8-7 9-3.9-1-7-4.4-7-9V6l7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      The investor password only allows read access and trade execution via PAMM. It cannot withdraw funds.
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Popup waiting overlay ── -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M9 7h8v8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <!-- Waiting state -->
+    <div id="waitingState">
+      <div class="status-pill waiting">
+        <div class="pulse"></div>
+        Waiting for you to finish
+      </div>
+      <h2 id="popupBrokerName">Vantage Markets</h2>
+      <p>Your broker signup just opened in a separate window. Complete the steps there, then come back here.</p>
+
+      <div class="wait-steps">
+        <div class="wait-step">
+          <div class="wait-num">1</div>
+          <span>Fill in your name, email, and phone number.</span>
+        </div>
+        <div class="wait-step">
+          <div class="wait-num">2</div>
+          <span>Upload your ID and proof of address when prompted.</span>
+        </div>
+        <div class="wait-step">
+          <div class="wait-num">3</div>
+          <span>Note down your new account number — you'll need it next.</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="doneBtn" onclick="markDone()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.8"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        I've finished signing up
+      </button>
+      <button class="btn-secondary" onclick="reopenPopup()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M9 7h8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Reopen signup window
+      </button>
+    </div>
+
+    <!-- Done state -->
+    <div id="doneState" style="display:none;">
+      <div class="status-pill done">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Signup complete
+      </div>
+      <h2>Great — now connect it</h2>
+      <p>Enter the account number you just received from your broker to link it to PivotX.</p>
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:7px;">Your new account number</label>
+        <input type="text" placeholder="e.g. 12345678" style="width:100%;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:13px 15px;color:var(--text);font-size:15px;outline:none;font-family:inherit;" onfocus="this.style.borderColor='var(--brand)'" onblur="this.style.borderColor='var(--border)'">
+      </div>
+      <div style="margin-bottom:24px;">
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:7px;">Investor password</label>
+        <input type="password" placeholder="Your read-only investor password" style="width:100%;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:13px 15px;color:var(--text);font-size:15px;outline:none;font-family:inherit;" onfocus="this.style.borderColor='var(--brand)'" onblur="this.style.borderColor='var(--border)'">
+      </div>
+      <button class="btn-primary">
+        Connect my account
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6l6 6-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let selectedBroker = null;
+  let selectedUrl    = null;
+  let brokerPopup    = null;
+
+  function selectBroker(el, name, url) {
+    document.querySelectorAll('.broker-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedBroker = name;
+    selectedUrl    = url;
+    document.getElementById('continueBtn').disabled = false;
+  }
+
+  function goToAccountChoice() {
+    document.getElementById('viewBroker').style.display = 'none';
+    document.getElementById('viewChoice').style.display = 'block';
+    document.getElementById('choiceBrokerName').textContent = selectedBroker;
+    document.getElementById('stepDot3').classList.remove('active');
+    document.getElementById('stepDot4').classList.add('active');
+  }
+
+  function goBack() {
+    document.getElementById('viewChoice').style.display = 'none';
+    document.getElementById('viewBroker').style.display = 'block';
+    document.getElementById('stepDot4').classList.remove('active');
+    document.getElementById('stepDot3').classList.add('active');
+  }
+
+  function goToChoice() {
+    document.getElementById('viewConnect').style.display = 'none';
+    document.getElementById('viewChoice').style.display = 'block';
+  }
+
+  function goToConnect() {
+    document.getElementById('viewChoice').style.display = 'none';
+    document.getElementById('viewConnect').style.display = 'block';
+  }
+
+  function openInPopup() {
+    // Calculate popup size and centre it on screen
+    const w = 520, h = 680;
+    const left = Math.round(window.screen.width  / 2 - w / 2);
+    const top  = Math.round(window.screen.height / 2 - h / 2);
+    const features = `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`;
+
+    brokerPopup = window.open(selectedUrl, 'broker_signup', features);
+
+    // Show waiting overlay
+    document.getElementById('popupBrokerName').textContent = selectedBroker + ' — New Account';
+    document.getElementById('waitingState').style.display = 'block';
+    document.getElementById('doneState').style.display    = 'none';
+    document.getElementById('overlay').classList.add('show');
+
+    // Poll: if the user closes the popup window themselves, prompt them
+    const poll = setInterval(() => {
+      if (brokerPopup && brokerPopup.closed) {
+        clearInterval(poll);
+        // Only auto-advance if they haven't already clicked "I've finished"
+        if (document.getElementById('waitingState').style.display !== 'none') {
+          markDone();
+        }
+      }
+    }, 800);
+  }
+
+  function reopenPopup() {
+    if (!brokerPopup || brokerPopup.closed) {
+      openInPopup();
+    } else {
+      brokerPopup.focus();
+    }
+  }
+
+  function markDone() {
+    if (brokerPopup && !brokerPopup.closed) brokerPopup.close();
+    document.getElementById('waitingState').style.display = 'none';
+    document.getElementById('doneState').style.display    = 'block';
+  }
+</script>
+</body>
+</html>
